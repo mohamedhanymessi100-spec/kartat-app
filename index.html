@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تطبيق الكرتات</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,sans-serif}
+body{margin:0;background:#f4f7f5;color:#16211a}
+header{background:#1a7f4b;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:20px;margin:0}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid #dfe8e2;border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:#44564b;margin:8px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #c9d6ce;border-radius:8px;font-size:15px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+button{background:#1a7f4b;color:#fff;border:0;border-radius:8px;padding:11px 18px;font-size:15px;cursor:pointer;margin-top:12px}
+button.ghost{background:#e7f0ea;color:#14532d}
+button.danger{background:#b3261e;padding:6px 10px;font-size:13px;margin:0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+nav button{background:#e7f0ea;color:#14532d;margin:0}
+nav button.on{background:#1a7f4b;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid #e3ece6;text-align:right}
+th{background:#eef7f1}
+.msg{padding:10px;border-radius:8px;margin:10px 0;display:none}
+.msg.err{background:#fdecea;color:#7a1a14;display:block}
+.msg.ok{background:#e6f4ec;color:#14532d;display:block}
+.hidden{display:none}
+.big{font-size:22px;font-weight:700}
+img.thumb{max-width:70px;border-radius:6px}
+</style>
+</head>
+<body>
+<header><h1>🚛 تطبيق الكرتات</h1><div id="who"></div></header>
+<main>
+<div id="msg" class="msg"></div>
+
+<section id="auth" class="card hidden">
+  <h2 id="authTitle">تسجيل الدخول</h2>
+  <p id="authNote"></p>
+  <label>اسم الدخول</label><input id="username" autocomplete="username">
+  <label>الباسورد</label><input id="password" type="password" autocomplete="current-password">
+  <button id="authBtn">دخول</button>
+</section>
+
+<div id="app" class="hidden">
+  <nav>
+    <button data-tab="dash">الداشبورد</button>
+    <button data-tab="kartas">الكرتات</button>
+    <button data-tab="payments">الدفعات</button>
+    <button data-tab="export">تصدير إكسل</button>
+    <button data-tab="users" id="usersTab">المستخدمون والصلاحيات</button>
+    <button id="logoutBtn" class="ghost">خروج</button>
+  </nav>
+
+  <section id="tab-dash" class="card">
+    <h2>الداشبورد</h2>
+    <div class="grid" id="totals"></div>
+    <table><thead><tr><th>الشركة</th><th>كرتات</th><th>صافي الوزن</th><th>المبلغ</th><th>اتدفع</th><th>المتبقي</th></tr></thead><tbody id="dashRows"></tbody></table>
+  </section>
+
+  <section id="tab-kartas" class="card hidden">
+    <h2>تسجيل كرتة</h2>
+    <div class="grid">
+      <div><label>الشركة *</label><input id="kCompany"></div>
+      <div><label>العميل</label><input id="kClient"></div>
+      <div><label>المورد</label><input id="kSupplier"></div>
+      <div><label>التاريخ</label><input id="kDate" type="date"></div>
+      <div><label>قائم (كجم)</label><input id="kGross" type="number" step="any"></div>
+      <div><label>فارغ (كجم)</label><input id="kTare" type="number" step="any"></div>
+      <div><label>سعر الكيلو</label><input id="kPrice" type="number" step="any"></div>
+      <div><label>خصم</label><input id="kDiscount" type="number" step="any"></div>
+      <div><label>صورة الكرتة</label><input id="kImage" type="file" accept="image/*"></div>
+    </div>
+    <label>ملاحظات</label><textarea id="kNotes" rows="2"></textarea>
+    <button id="analyzeBtn" class="ghost">تحليل الصورة بالـAI</button>
+    <button id="addKartaBtn">حفظ الكرتة</button>
+    <h3>الكرتات المسجلة</h3>
+    <table><thead><tr><th>التاريخ</th><th>الشركة</th><th>المورد</th><th>صافي</th><th>الإجمالي</th><th>صورة</th><th>سجلها</th><th></th></tr></thead><tbody id="kartaRows"></tbody></table>
+  </section>
+
+  <section id="tab-payments" class="card hidden">
+    <h2>تسجيل دفعة</h2>
+    <div class="grid">
+      <div><label>النوع</label><select id="pType"><option value="company">شركة (لينا)</option><option value="client">عميل/مورد (علينا)</option></select></div>
+      <div><label>الاسم *</label><input id="pParty"></div>
+      <div><label>المبلغ *</label><input id="pAmount" type="number" step="any"></div>
+      <div><label>طريقة الدفع</label><select id="pMethod"><option value="cash">نقدي</option><option value="check">شيك</option><option value="transfer">تحويل بنكي</option></select></div>
+      <div id="refWrap" class="hidden"><label id="refLabel">رقم الشيك</label><input id="pRef"></div>
+      <div id="refDateWrap" class="hidden"><label>تاريخه</label><input id="pRefDate" type="date"></div>
+      <div><label>تاريخ الدفعة</label><input id="pDate" type="date"></div>
+      <div><label>صورة التحويل/الإيصال</label><input id="pImage" type="file" accept="image/*"></div>
+    </div>
+    <label>ملاحظات</label><textarea id="pNotes" rows="2"></textarea>
+    <button id="addPaymentBtn">حفظ الدفعة</button>
+    <h3>الدفعات المسجلة</h3>
+    <table><thead><tr><th>التاريخ</th><th>الاسم</th><th>المبلغ</th><th>الطريقة</th><th>الرقم</th><th>سجلها</th><th></th></tr></thead><tbody id="payRows"></tbody></table>
+  </section>
+
+  <section id="tab-export" class="card hidden">
+    <h2>تصدير إكسل</h2>
+    <div class="grid">
+      <div><label>من تاريخ</label><input id="eFrom" type="date"></div>
+      <div><label>إلى تاريخ</label><input id="eTo" type="date"></div>
+      <div><label>شركة معينة (اختياري)</label><input id="eCompany"></div>
+      <div><label>مورد معين (اختياري)</label><input id="eSupplier"></div>
+    </div>
+    <button id="exportBtn">نزّل شيت الإكسل</button> <button id="backupBtn" class="ghost">نسخة احتياطية (للمالك)</button>
+  </section>
+
+  <section id="tab-users" class="card hidden">
+    <h2>المستخدمون والصلاحيات</h2>
+    <div class="grid">
+      <div><label>اسم دخول الموظف</label><input id="uName"></div>
+      <div><label>باسورد مؤقت</label><input id="uPass" type="password"></div>
+    </div>
+    <label><input type="checkbox" id="permKartas" checked style="width:auto"> كرتات</label>
+    <label><input type="checkbox" id="permPayments" checked style="width:auto"> دفعات</label>
+    <label><input type="checkbox" id="permDash" style="width:auto"> داشبورد</label>
+    <label><input type="checkbox" id="permExport" style="width:auto"> تصدير إكسل</label>
+    <button id="addUserBtn">إنشاء حساب موظف</button>
+    <table><thead><tr><th>اسم الدخول</th><th>الدور</th><th>الصلاحيات</th><th>نشط</th></tr></thead><tbody id="userRows"></tbody></table>
+    <h3>تغيير باسوردي</h3>
+    <div class="grid">
+      <div><label>الباسورد الحالي</label><input id="curPass" type="password"></div>
+      <div><label>الباسورد الجديد</label><input id="newPass" type="password"></div>
+    </div>
+    <button id="changePassBtn" class="ghost">تغيير الباسورد</button>
+  </section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let token=localStorage.getItem('kartat_token')||'', me=null, needsSetup=false;
+function msg(t,ok){const m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok':'err');setTimeout(()=>m.className='msg',6000)}
+async function api(path,opts={}){const r=await fetch(path,{method:opts.method||'GET',headers:{'Content-Type':'application/json','X-Kartat':'1',...(token?{Authorization:'Bearer '+token}:{})},body:opts.body?JSON.stringify(opts.body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'حصلت مشكلة');return j}
+const fmt=v=>v===null||v===undefined?'—':Number(v).toLocaleString('ar-EG');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fileToData(input){return new Promise(res=>{const f=input.files[0];if(!f)return res('');const img=new Image();const url=URL.createObjectURL(f);img.onload=()=>{const c=document.createElement('canvas');const scale=Math.min(1,1200/img.width);c.width=img.width*scale;c.height=img.height*scale;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.8))};img.onerror=()=>res('');img.src=url})}
+
+async function boot(){
+  const st=await api('/api/auth-status');needsSetup=st.needsSetup;
+  if(token){try{me=(await api('/api/me')).user;return showApp()}catch{token='';localStorage.removeItem('kartat_token')}}
+  $('auth').classList.remove('hidden');
+  if(needsSetup){$('authTitle').textContent='تعيين حساب المالك';$('authNote').textContent='أول مرة: اختار اسم دخول وباسورد ليك كمالك. بعد كده انت بس اللي تعمل حسابات الموظفين.';$('authBtn').textContent='تعيين الحساب والدخول'}
+}
+$('authBtn').onclick=async()=>{try{const j=await api(needsSetup?'/api/setup-owner':'/api/login',{method:'POST',body:{username:$('username').value,password:$('password').value}});token=j.token;localStorage.setItem('kartat_token',token);me=j.user;showApp()}catch(e){msg(e.message)}};
+function showApp(){$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=me.username+(me.role==='owner'?' (المالك)':'');$('usersTab').style.display=me.role==='owner'?'':'none';const today=new Date().toISOString().slice(0,10);['kDate','pDate','eTo'].forEach(id=>$(id).value=today);loadDash();loadKartas();loadPayments();if(me.role==='owner')loadUsers()}
+document.querySelectorAll('nav button[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');['dash','kartas','payments','export','users'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab))});
+$('logoutBtn').onclick=async()=>{await api('/api/logout',{method:'POST'}).catch(()=>{});localStorage.removeItem('kartat_token');location.reload()};
+
+async function loadDash(){try{const j=await api('/api/dashboard');$('totals').innerHTML=[['صافي الوزن الكلي',fmt(j.totals.weight)+' كجم'],['إجمالي المبلغ',fmt(j.totals.amount)],['اتدفع',fmt(j.totals.paid)],['المتبقي',fmt(j.totals.remaining)]].map(x=>`<div class="card"><div>${x[0]}</div><div class="big">${x[1]}</div></div>`).join('');$('dashRows').innerHTML=j.companies.map(c=>`<tr><td>${esc(c.company)}</td><td>${c.count}</td><td>${fmt(c.weight)}</td><td>${fmt(c.amount)}</td><td>${fmt(c.paid)}</td><td>${fmt(c.remaining)}</td></tr>`).join('')||'<tr><td colspan="6">مفيش بيانات لسه</td></tr>'}catch(e){$('dashRows').innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>'}}
+async function loadKartas(){try{const j=await api('/api/kartas');$('kartaRows').innerHTML=j.kartas.map(k=>`<tr><td>${esc(k.date)}</td><td>${esc(k.company)}</td><td>${esc(k.supplier)}</td><td>${fmt(k.net)}</td><td>${fmt(k.total)}</td><td>${k.image?`<img class="thumb" src="${k.image}">`:''}</td><td>${esc(k.created_by)}</td><td>${me.role==='owner'?`<button class="danger" onclick="delKarta(${k.id})">حذف</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8">مفيش كرتات لسه</td></tr>'}catch(e){$('kartaRows').innerHTML='<tr><td colspan="8">'+esc(e.message)+'</td></tr>'}}
+window.delKarta=async id=>{if(confirm('تحذف الكرتة دي؟')){await api('/api/kartas/delete',{method:'POST',body:{id}});loadKartas();loadDash()}};
+$('analyzeBtn').onclick=async()=>{try{const image=await fileToData($('kImage'));if(!image)return msg('اختار صورة الكرتة الأول');const j=await api('/api/analyze',{method:'POST',body:{image}});const f=j.fields;if(f.company)$('kCompany').value=f.company;if(f.date)$('kDate').value=f.date;if(f.gross)$('kGross').value=f.gross;if(f.tare)$('kTare').value=f.tare;msg('التحليل خلص، راجع الأرقام قبل الحفظ',true)}catch(e){msg(e.message)}};
+$('addKartaBtn').onclick=async()=>{try{const image=await fileToData($('kImage'));const j=await api('/api/kartas',{method:'POST',body:{company:$('kCompany').value,client:$('kClient').value,supplier:$('kSupplier').value,date:$('kDate').value,gross:$('kGross').value,tare:$('kTare').value,price_per_kg:$('kPrice').value,discount:$('kDiscount').value,notes:$('kNotes').value,image}});msg('اتحفظت الكرتة، الصافي '+fmt(j.net)+' كجم',true);loadKartas();loadDash()}catch(e){msg(e.message)}};
+
+$('pMethod').onchange=()=>{const m=$('pMethod').value;const show=m!=='cash';$('refWrap').classList.toggle('hidden',!show);$('refDateWrap').classList.toggle('hidden',!show);$('refLabel').textContent=m==='check'?'رقم الشيك':'رقم التحويل'};
+async function loadPayments(){try{const j=await api('/api/payments');const names={cash:'نقدي',check:'شيك',transfer:'تحويل'};$('payRows').innerHTML=j.payments.map(p=>`<tr><td>${esc(p.date)}</td><td>${esc(p.party)}</td><td>${fmt(p.amount)}</td><td>${names[p.method]||esc(p.method)}</td><td>${esc(p.ref_number)}</td><td>${esc(p.created_by)}</td><td>${me.role==='owner'?`<button class="danger" onclick="delPay(${p.id})">حذف</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7">مفيش دفعات لسه</td></tr>'}catch(e){$('payRows').innerHTML='<tr><td colspan="7">'+esc(e.message)+'</td></tr>'}}
+window.delPay=async id=>{if(confirm('تحذف الدفعة دي؟')){await api('/api/payments/delete',{method:'POST',body:{id}});loadPayments();loadDash()}};
+$('addPaymentBtn').onclick=async()=>{try{const image=await fileToData($('pImage'));await api('/api/payments',{method:'POST',body:{party_type:$('pType').value,party:$('pParty').value,direction:$('pType').value==='company'?'in':'out',amount:$('pAmount').value,method:$('pMethod').value,ref_number:$('pRef').value,ref_date:$('pRefDate').value,date:$('pDate').value,notes:$('pNotes').value,image}});msg('اتحفظت الدفعة',true);loadPayments();loadDash()}catch(e){msg(e.message)}};
+
+$('exportBtn').onclick=async()=>{try{const q=new URLSearchParams({from:$('eFrom').value||'0000-01-01',to:$('eTo').value||'9999-12-31',company:$('eCompany').value,supplier:$('eSupplier').value});const r=await fetch('/api/export?'+q,{headers:{'X-Kartat':'1',...(token?{Authorization:'Bearer '+token}:{})}});if(!r.ok)throw new Error((await r.json()).error);const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kartat.xls';a.click()}catch(e){msg(e.message)}};
+
+async function loadUsers(){try{const j=await api('/api/users');$('userRows').innerHTML=j.users.map(u=>`<tr><td>${esc(u.username)}</td><td>${u.role==='owner'?'مالك':'موظف'}</td><td>${Object.keys(u.permissions).filter(k=>u.permissions[k]).join('، ')||'—'}</td><td>${u.active?'أيوه':'لا'}</td></tr>`).join('')}catch(e){msg(e.message)}}
+$('backupBtn').onclick=async()=>{try{const r=await fetch('/api/backup',{headers:{'X-Kartat':'1',...(token?{Authorization:'Bearer '+token}:{})}});if(!r.ok)throw new Error((await r.json()).error);const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kartat-backup.json';a.click()}catch(e){msg(e.message)}};
+$('addUserBtn').onclick=async()=>{try{await api('/api/users',{method:'POST',body:{username:$('uName').value,password:$('uPass').value,permissions:{kartas:$('permKartas').checked,payments:$('permPayments').checked,dashboard:$('permDash').checked,export:$('permExport').checked}}});msg('اتعمل حساب الموظف',true);loadUsers()}catch(e){msg(e.message)}};
+$('changePassBtn').onclick=async()=>{try{await api('/api/change-password',{method:'POST',body:{current:$('curPass').value,next:$('newPass').value}});msg('اتغير الباسورد',true)}catch(e){msg(e.message)}};
+boot();
+</script>
+</body>
+</html>
